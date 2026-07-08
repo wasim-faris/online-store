@@ -1,15 +1,21 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../../contexts/CartContext';
+import { useToast } from '../../contexts/ToastContext';
 import { formatPrice } from '../../utils';
+import { orderService } from '../../services/orderService';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import SectionTitle from '../../components/ui/SectionTitle';
 
 export default function CheckoutFeature() {
   const { state, dispatch, totalPrice } = useCart();
+  const { addToast } = useToast();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+
+  // Use a ref to collect form values on submit without uncontrolled re-renders
+  const formRef = useRef(null);
 
   useEffect(() => {
     if (state.items.length === 0) {
@@ -17,14 +23,41 @@ export default function CheckoutFeature() {
     }
   }, [state.items.length, navigate]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    // Simulate API call
-    setTimeout(() => {
+    const fd = new FormData(formRef.current);
+    const shipping = totalPrice >= 120 ? 0 : 9.99;
+
+    const orderData = {
+      name: `${fd.get('firstName')} ${fd.get('lastName')}`,
+      phone: fd.get('phone'),
+      address: fd.get('address'),
+      city: fd.get('city'),
+      province: fd.get('province'),
+      postalCode: fd.get('postalCode'),
+      country: fd.get('country'),
+      items: state.items.map(i => ({
+        productId: i.id,
+        name: i.name,
+        size: i.size,
+        qty: i.qty,
+        price: i.price,
+        image: i.image,
+      })),
+      total: totalPrice + shipping,
+    };
+
+    try {
+      await orderService.createOrder(orderData);
       dispatch({ type: 'CLEAR' });
       navigate('/order-success');
-    }, 1500);
+    } catch (err) {
+      console.error('[Checkout] createOrder failed:', err.message);
+      addToast('Failed to place order. Please try again.', 'error');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const shipping = totalPrice >= 120 ? 0 : 9.99;
@@ -36,15 +69,15 @@ export default function CheckoutFeature() {
       
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8">
         <div className="lg:col-span-7 xl:col-span-8">
-          <form id="checkout-form" onSubmit={handleSubmit} className="flex flex-col gap-10">
+          <form id="checkout-form" ref={formRef} onSubmit={handleSubmit} className="flex flex-col gap-10">
             {/* Contact Info */}
             <div>
               <h3 className="font-serif text-xl text-text-primary mb-6 pb-2 border-b border-border">1. Contact Information</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <Input label="First Name" required />
-                <Input label="Last Name" required />
-                <Input label="Email Address" type="email" required className="md:col-span-2" />
-                <Input label="Phone Number" type="tel" required className="md:col-span-2" />
+                <Input label="First Name" name="firstName" required />
+                <Input label="Last Name" name="lastName" required />
+                <Input label="Email Address" name="email" type="email" required className="md:col-span-2" />
+                <Input label="Phone Number" name="phone" type="tel" required className="md:col-span-2" />
               </div>
             </div>
 
@@ -52,12 +85,12 @@ export default function CheckoutFeature() {
             <div>
               <h3 className="font-serif text-xl text-text-primary mb-6 pb-2 border-b border-border">2. Shipping Address</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <Input label="Street Address" required className="md:col-span-2" />
-                <Input label="Apartment, suite, etc. (optional)" className="md:col-span-2" />
-                <Input label="City" required />
-                <Input label="State / Province" required />
-                <Input label="Postal Code" required />
-                <Input label="Country" defaultValue="United States" required />
+                <Input label="Street Address" name="address" required className="md:col-span-2" />
+                <Input label="Apartment, suite, etc. (optional)" name="apartment" className="md:col-span-2" />
+                <Input label="City" name="city" required />
+                <Input label="State / Province" name="province" required />
+                <Input label="Postal Code" name="postalCode" required />
+                <Input label="Country" name="country" defaultValue="United States" required />
               </div>
             </div>
 

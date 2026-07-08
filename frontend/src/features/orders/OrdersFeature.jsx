@@ -1,13 +1,19 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Package, ChevronDown, ExternalLink } from 'lucide-react';
-import { orders } from '../../data/mockData';
+import { orderService } from '../../services/orderService';
+import { useAsync } from '../../hooks/useAsync';
 import { formatPrice, formatDate } from '../../utils';
 import SectionTitle from '../../components/ui/SectionTitle';
 import Badge from '../../components/common/Badge';
+import LoadingSkeleton from '../../components/ui/LoadingSkeleton';
 
 export default function OrdersFeature() {
   const [expanded, setExpanded] = useState(null);
+  const { data: orders, loading, error } = useAsync(
+    () => orderService.getOrders(),
+    []
+  );
 
   const getStatusBadge = (status) => {
     switch (status) {
@@ -18,7 +24,29 @@ export default function OrdersFeature() {
     }
   };
 
-  if (orders.length === 0) {
+  if (loading) {
+    return (
+      <div className="container-custom py-12 md:py-16 max-w-4xl">
+        <SectionTitle title="Order History" />
+        <div className="flex flex-col gap-6">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <LoadingSkeleton key={i} className="h-24 rounded-sm" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="container-custom py-24 text-center">
+        <p className="font-serif text-2xl text-text-primary mb-2">Unable to load orders</p>
+        <p className="text-sm font-sans text-text-secondary">{error}</p>
+      </div>
+    );
+  }
+
+  if (!orders || orders.length === 0) {
     return (
       <div className="container-custom py-24 text-center">
         <div className="w-20 h-20 bg-brown-50 rounded-full flex items-center justify-center mx-auto mb-6">
@@ -72,7 +100,7 @@ export default function OrdersFeature() {
                 <div className="p-6">
                   <h4 className="font-serif text-lg text-text-primary mb-4">Items in this order</h4>
                   <div className="flex flex-col gap-4">
-                    {order.items.map((item, idx) => (
+                    {(order.items || []).map((item, idx) => (
                       <div key={idx} className="flex gap-4 items-center bg-white p-4 rounded-sm border border-border">
                         <img src={item.image} alt={item.name} className="w-16 h-20 object-cover rounded-sm" />
                         <div className="flex-1">

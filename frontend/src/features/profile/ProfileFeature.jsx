@@ -1,17 +1,51 @@
 import { useState } from 'react';
-import { userProfile } from '../../data/mockData';
 import { useToast } from '../../contexts/ToastContext';
 import SectionTitle from '../../components/ui/SectionTitle';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
 
+// Default guest profile — stored and retrieved from localStorage
+const PROFILE_KEY = 'clouzie_guest_profile';
+const defaultProfile = {
+  name: 'Guest User',
+  email: '',
+  phone: '',
+  initials: 'GU',
+  memberSince: new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+  totalOrders: 0,
+};
+
+function loadProfile() {
+  try {
+    const stored = localStorage.getItem(PROFILE_KEY);
+    return stored ? JSON.parse(stored) : defaultProfile;
+  } catch {
+    return defaultProfile;
+  }
+}
+
+function saveProfile(profile) {
+  const initials = profile.name
+    .split(' ')
+    .map(w => w[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2);
+  const updated = { ...profile, initials };
+  localStorage.setItem(PROFILE_KEY, JSON.stringify(updated));
+  return updated;
+}
+
 export default function ProfileFeature() {
   const { addToast } = useToast();
   const [editing, setEditing] = useState(false);
-  const [profile, setProfile] = useState(userProfile);
+  const [profile, setProfile] = useState(loadProfile);
+  const [originalProfile] = useState(loadProfile);
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const updated = saveProfile(profile);
+    setProfile(updated);
     setEditing(false);
     addToast('Profile updated successfully');
   };
@@ -68,7 +102,7 @@ export default function ProfileFeature() {
               />
             </div>
             <div className="flex gap-4 justify-end mt-4">
-              <Button variant="ghost" onClick={() => { setEditing(false); setProfile(userProfile); }}>
+              <Button variant="ghost" onClick={() => { setEditing(false); setProfile(originalProfile); }}>
                 Cancel
               </Button>
               <Button type="submit">
@@ -80,7 +114,7 @@ export default function ProfileFeature() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div>
               <p className="text-xs font-sans text-text-secondary uppercase tracking-wider mb-2">Email Address</p>
-              <p className="font-sans text-text-primary">{profile.email}</p>
+              <p className="font-sans text-text-primary">{profile.email || 'Not provided'}</p>
             </div>
             <div>
               <p className="text-xs font-sans text-text-secondary uppercase tracking-wider mb-2">Phone Number</p>

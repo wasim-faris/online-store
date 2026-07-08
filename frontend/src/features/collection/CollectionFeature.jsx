@@ -1,11 +1,13 @@
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Search, SlidersHorizontal, ChevronDown, X } from 'lucide-react';
-import { products, categories } from '../../data/mockData';
+import { productService } from '../../services/productService';
+import { useAsync } from '../../hooks/useAsync';
 import ProductCard from '../../components/ui/ProductCard';
 import SectionTitle from '../../components/ui/SectionTitle';
 import Drawer from '../../components/common/Drawer';
 import Button from '../../components/common/Button';
+import { ProductGridSkeleton } from '../../components/ui/LoadingSkeleton';
 import { StaggerContainer, StaggerItem, FadeUp } from '../../components/animations';
 
 const sortOptions = [
@@ -18,6 +20,11 @@ const sortOptions = [
 const sizes = ['XS', 'S', 'M', 'L', 'XL'];
 
 export default function CollectionFeature() {
+  const { data: allProducts, loading, error } = useAsync(
+    () => productService.getProducts(),
+    []
+  );
+
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('newest');
   const [category, setCategory] = useState('All');
@@ -27,8 +34,21 @@ export default function CollectionFeature() {
   const [priceRange, setPriceRange] = useState(200);
   const [visibleCount, setVisibleCount] = useState(8);
 
+  // Derive categories dynamically from loaded products
+  const categories = useMemo(() => {
+    if (!allProducts) return [{ id: 'all', name: 'All', count: 0 }];
+    const counts = allProducts.reduce((acc, p) => {
+      acc[p.category] = (acc[p.category] || 0) + 1;
+      return acc;
+    }, {});
+    return [
+      { id: 'all', name: 'All', count: allProducts.length },
+      ...Object.entries(counts).map(([name, count], i) => ({ id: i + 1, name, count })),
+    ];
+  }, [allProducts]);
+
   const filtered = useMemo(() => {
-    let result = [...products];
+    let result = [...(allProducts || [])];
     if (search) result = result.filter((p) => p.name.toLowerCase().includes(search.toLowerCase()) || p.category.toLowerCase().includes(search.toLowerCase()));
     if (category !== 'All') result = result.filter((p) => p.category === category);
     if (selectedSizes.length) result = result.filter((p) => p.sizes.some((s) => selectedSizes.includes(s)));
@@ -37,7 +57,7 @@ export default function CollectionFeature() {
     else if (sort === 'price_desc') result.sort((a, b) => b.price - a.price);
     else if (sort === 'rating') result.sort((a, b) => b.rating - a.rating);
     return result;
-  }, [search, sort, category, selectedSizes, priceRange]);
+  }, [allProducts, search, sort, category, selectedSizes, priceRange]);
 
   const toggleSize = (s) => setSelectedSizes((prev) => prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]);
 
@@ -128,11 +148,18 @@ export default function CollectionFeature() {
 
       {/* Results count */}
       <p className="text-sm font-sans text-text-secondary mb-6">
-        {filtered.length} {filtered.length === 1 ? 'result' : 'results'}
+        {loading ? 'Loading...' : `${filtered.length} ${filtered.length === 1 ? 'result' : 'results'}`}
       </p>
 
       {/* Grid */}
-      {filtered.length === 0 ? (
+      {error ? (
+        <div className="text-center py-24">
+          <p className="font-serif text-2xl text-text-primary mb-3">Unable to load products</p>
+          <p className="text-text-secondary font-sans text-sm">{error}</p>
+        </div>
+      ) : loading ? (
+        <ProductGridSkeleton count={8} />
+      ) : filtered.length === 0 ? (
         <div className="text-center py-24">
           <p className="font-serif text-2xl text-text-primary mb-3">No dresses found</p>
           <p className="text-text-secondary font-sans text-sm">Try adjusting your search or filters.</p>

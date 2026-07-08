@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Edit2, Trash2, MapPin } from 'lucide-react';
-import { savedAddresses } from '../../data/mockData';
 import { useToast } from '../../contexts/ToastContext';
 import SectionTitle from '../../components/ui/SectionTitle';
 import Button from '../../components/common/Button';
@@ -9,14 +8,34 @@ import Modal from '../../components/common/Modal';
 import Input from '../../components/common/Input';
 import Badge from '../../components/common/Badge';
 
+const ADDRESSES_KEY = 'clouzie_guest_addresses';
+
+function loadAddresses() {
+  try {
+    const stored = localStorage.getItem(ADDRESSES_KEY);
+    return stored ? JSON.parse(stored) : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistAddresses(addresses) {
+  localStorage.setItem(ADDRESSES_KEY, JSON.stringify(addresses));
+}
+
 export default function AddressFeature() {
   const { addToast } = useToast();
-  const [addresses, setAddresses] = useState(savedAddresses);
+  const [addresses, setAddresses] = useState(loadAddresses);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   
   const defaultForm = { label: '', name: '', phone: '', address: '', city: '', province: '', postalCode: '', country: '', isDefault: false };
   const [form, setForm] = useState(defaultForm);
+
+  const updateAddresses = (next) => {
+    setAddresses(next);
+    persistAddresses(next);
+  };
 
   const handleOpenModal = (addr = null) => {
     if (addr) {
@@ -32,22 +51,22 @@ export default function AddressFeature() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (editingId) {
-      setAddresses(addresses.map(a => a.id === editingId ? { ...form, id: editingId } : a));
+      updateAddresses(addresses.map(a => a.id === editingId ? { ...form, id: editingId } : a));
       addToast('Address updated successfully');
     } else {
-      setAddresses([...addresses, { ...form, id: Date.now().toString() }]);
+      updateAddresses([...addresses, { ...form, id: Date.now().toString() }]);
       addToast('Address added successfully');
     }
     setIsModalOpen(false);
   };
 
   const handleDelete = (id) => {
-    setAddresses(addresses.filter(a => a.id !== id));
+    updateAddresses(addresses.filter(a => a.id !== id));
     addToast('Address removed', 'info');
   };
 
   const handleSetDefault = (id) => {
-    setAddresses(addresses.map(a => ({ ...a, isDefault: a.id === id })));
+    updateAddresses(addresses.map(a => ({ ...a, isDefault: a.id === id })));
     addToast('Default address updated');
   };
 

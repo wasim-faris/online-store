@@ -1,0 +1,120 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-background text-text-primary font-sans;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  h1, h2, h3, h4, h5 {
+    @apply font-serif text-text-primary;
+    line-height: 1.2;
+  }
+
+  img {
+    display: block;
+    max-width: 100%;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  input, textarea, select {
+    outline: none;
+  }
+}
+
+@layer components {
+  .container-custom {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  .section-padding {
+    @apply py-16 md:py-24;
+  }
+
+  .btn-primary {
+    @apply bg-brown text-white px-6 py-3 font-sans font-medium text-sm tracking-wide
+           hover:bg-brown-dark transition-all duration-200 rounded-sm
+           active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary {
+    @apply bg-white text-brown border border-brown px-6 py-3 font-sans font-medium text-sm tracking-wide
+           hover:bg-brown hover:text-white transition-all duration-200 rounded-sm
+           active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-ghost {
+    @apply bg-transparent text-text-secondary px-6 py-3 font-sans font-medium text-sm tracking-wide
+           hover:text-brown transition-all duration-200 rounded-sm;
+  }
+
+  .input-base {
+    @apply w-full px-4 py-3 border border-border rounded-sm text-sm font-sans
+           focus:border-brown focus:ring-1 focus:ring-brown/20 transition-all duration-200
+           placeholder:text-text-secondary/60 bg-white;
+  }
+
+  .card-base {
+    @apply bg-white border border-border rounded-card shadow-card;
+  }
+
+  .badge-base {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium font-sans;
+  }
+
+  .skeleton {
+    @apply bg-gray-100 rounded animate-skeleton-pulse;
+  }
+
+  .link-hover {
+    @apply hover:text-brown transition-colors duration-200;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #FAF8F5;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #C8A27C;
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #8B5E3C;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .bg-blur {
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+}
